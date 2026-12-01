@@ -186,6 +186,8 @@ struct Molecule
 
     void createFirstTestMolecule(SpatialSubdivisionAlgorithm spatialSubdivisionAlgorithm);
     void createSecondTestMolecule(SpatialSubdivisionAlgorithm spatialSubdivisionAlgorithm);
+
+    void rayCastNaiveInto(const Ray3D &ray, RayCastingBestResult &result);
 };
 
 struct Simulation
@@ -195,6 +197,9 @@ struct Simulation
     void clear();
     void createMoleculesWithRandomAtoms(size_t totalCount);
     void createMoleculeWithRandomAtoms(size_t atomCount, size_t moleculeIndex);
+
+    RayCastingBestResult rayCast(const Ray3D &ray);
+    RayCastingBestResult rayCastNaive(const Ray3D &ray);
 
     void resetNetForces();
     void evaluateForceGenerators(float deltaTime);

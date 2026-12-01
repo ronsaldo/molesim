@@ -5,6 +5,7 @@
 #include "Vector3.hpp"
 #include "Matrix4x4.hpp"
 #include "TRSTransform3D.hpp"
+#include "Ray3D.hpp"
 
 namespace Molesim
 {
@@ -46,6 +47,11 @@ struct RigidTransform
         return rotation.rotateVector(position) + translation;
     }
 
+    Vector3 transformVector(const Vector3 &vector) const
+    {
+        return rotation.rotateVector(vector);
+    }
+    
     Vector3 transformNormalVector(const Vector3 &normal) const
     {
         return rotation.rotateVector(normal);
@@ -54,6 +60,11 @@ struct RigidTransform
     Vector3 inverseTransformPosition(const Vector3 &position) const
     {
         return rotation.conjugated().rotateVector(position - translation);
+    }
+
+    Vector3 inverseTransformVector(const Vector3 &vector) const
+    {
+        return rotation.conjugated().rotateVector(vector);
     }
 
     Vector3 inverseTransformNormalVector(const Vector3 &normal) const
@@ -121,6 +132,30 @@ struct RigidTransform
         result.rotation = mix(rotation, targetTransform.rotation, lambda).normalized();
         result.translation = mix(translation, targetTransform.translation, lambda);
         return result;
+    }
+
+    Ray3D transformRay(const Ray3D &ray) const
+    {
+        return Ray3D(transformPosition(ray.origin), transformVector(ray.direction), ray.tmin, ray.tmax);
+    }
+
+    Ray3D inverseTransformRay(const Ray3D &ray) const
+    {
+        return Ray3D(inverseTransformPosition(ray.origin), inverseTransformVector(ray.direction), ray.tmin, ray.tmax);
+    }
+
+    RayCastingBestResult transformRaycastingResult(RayCastingBestResult &originalResult) const
+    {
+        if(!originalResult.hasResult)
+            return originalResult;
+
+        RayCastingBestResult newResult;
+        newResult.hasResult = true;
+        newResult.bestIntersectionDistance = originalResult.bestIntersectionDistance;
+        newResult.bestIntersectionPoint = transformPosition(originalResult.bestIntersectionPoint);
+        newResult.bestResultNormal = transformNormalVector(originalResult.bestResultNormal);;
+        newResult.bestResultColor = originalResult.bestResultColor;
+        return newResult;
     }
 
     Quaternion rotation = Quaternion::Identity();

@@ -30,6 +30,11 @@ public:
         return Vector4(Molesim::abs(x), Molesim::abs(y), Molesim::abs(z), Molesim::abs(w));
     }
 
+    Vector4 colorSqrt() const 
+    {
+        return Vector4(sqrt(x), sqrt(y), sqrt(z), w);
+    }
+
     Scalar dot(const Vector4 &o) const
     {
         return x*o.x + y*o.y + z*o.z + w*o.w;

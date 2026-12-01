@@ -21,7 +21,8 @@ public:
     int main(int argc, const char **argv) 
     {
         std::vector<std::string> moleculeFileNames;
-        SpatialSubdivisionAlgorithm spatialSubdivisionAlgorithm = SpatialSubdivisionAlgorithm::SAH_HLBVH;
+        //SpatialSubdivisionAlgorithm spatialSubdivisionAlgorithm = SpatialSubdivisionAlgorithm::SAH_HLBVH;
+        SpatialSubdivisionAlgorithm spatialSubdivisionAlgorithm = SpatialSubdivisionAlgorithm::Naive;
         size_t randomAtomCount = 0;
 
         // Parse the command line
@@ -150,6 +151,16 @@ public:
         while(!isQuitting)
         {
             processEvents();
+
+            if(isSimulating)
+            {
+                const auto SimulationTimeStep = 1.0f / 60.0f;
+                simulation->update(SimulationTimeStep);
+            }
+
+            if(isOptimizing)
+                simulation->performOptimizationSteps();
+
             render();
         }
 
@@ -166,6 +177,12 @@ public:
     {   
         switch(event->keysym.sym)
         {
+        case SDLK_o:
+            isOptimizing = !isOptimizing;
+            break;
+        case SDLK_SPACE:
+            isSimulating = !isSimulating;
+            break;
         case SDLK_ESCAPE:
             isQuitting = true;
             break;
@@ -247,14 +264,7 @@ public:
 
     RayCastingBestResult rayCast(const Ray3D &ray)
     {
-        Sphere sphere = Sphere(Vector3::Zeros(), 1.0);
-        auto rayCastResult = sphere.intersectionWithRay(ray);
-        if(!rayCastResult.hasResult)
-            return RayCastingBestResult();
-
-        rayCastResult.bestResultNormal = (rayCastResult.bestIntersectionPoint - sphere.center).normalized();
-        rayCastResult.bestResultColor = Vector4(1, 1, 1, 1);
-        return rayCastResult;
+        return simulation->rayCast(ray);
     }
 
     void render()
@@ -279,7 +289,7 @@ public:
                 if(rayResult.hasResult)
                 {
                     float NdotV = max(0.0, -ray.direction.dot(rayResult.bestResultNormal));
-                    Vector4 color = rayResult.bestResultColor*NdotV;
+                    Vector4 color = (rayResult.bestResultColor*NdotV).colorSqrt();
                     uint8_t r = color.x*255;
                     uint8_t g = color.y*255;
                     uint8_t b = color.z*255;
@@ -304,6 +314,8 @@ public:
     int screenWidth = 30*16;
     int screenHeight = 30*9;
     bool isQuitting = false;
+    bool isSimulating = false;
+    bool isOptimizing = false;
     SDL_Window *window = nullptr;
     SDL_Renderer *renderer = nullptr;
     SDL_Texture *renderTexture = nullptr;

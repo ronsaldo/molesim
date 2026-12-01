@@ -54,7 +54,6 @@ public:
 
 struct RayCastingBestResult
 {
-    Ray3D ray;
     bool hasResult;
     Scalar bestIntersectionDistance;
     Vector3 bestIntersectionPoint;
@@ -66,12 +65,11 @@ struct RayCastingBestResult
     {
     }
 
-    void setResult(Ray3D ray, Scalar intersectionPoint)
+    void setResult(Scalar intersectionDistance, Vector3 intersectionPoint)
     {
         this->hasResult = true;
-        this->ray = ray;
-        this->bestIntersectionDistance = intersectionPoint;
-        this->bestIntersectionPoint = ray.pointAtDistance(intersectionPoint);
+        this->bestIntersectionDistance = intersectionDistance;
+        this->bestIntersectionPoint = intersectionPoint;
     }
     
     bool addResult(const RayCastingBestResult &result)

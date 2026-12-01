@@ -46,7 +46,6 @@ public:
         auto delta = b*b - 4*a*c;
 
         RayCastingBestResult result;
-        result.ray = ray;
         auto hasIntersection = delta >= 0;
         if(!hasIntersection)
             return result;
@@ -54,11 +53,11 @@ public:
         auto deltaSqrt = sqrt(delta);
         auto t1 = (-b - deltaSqrt) / (2*a);
         auto t2 = (-b + deltaSqrt) / (2*a);
-        auto intersectionPoint = min(t1, t2);
-        if (intersectionPoint < ray.tmin)
+        auto intersectionDistance = min(t1, t2);
+        if (intersectionDistance < ray.tmin)
             return result;
 
-        result.setResult(ray, intersectionPoint);
+        result.setResult(intersectionDistance, ray.pointAtDistance(intersectionDistance));
         return result;
     }
 

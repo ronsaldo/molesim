@@ -547,6 +547,23 @@ void Molecule::createSecondTestMolecule(SpatialSubdivisionAlgorithm spatialSubdi
     transform.translation = Vector3(0.25, 0.0, 0.0);
 }
 
+void Molecule::rayCastNaiveInto(const Ray3D &ray, RayCastingBestResult &result)
+{
+    Ray3D localRay = transform.inverseTransformRay(ray);
+    for(auto &atomState : atomStates)
+    {
+        Sphere sphere = Sphere(atomState.position.asVector3(), atomState.radius);
+        auto localResult = sphere.intersectionWithRay(localRay);
+        if(!localResult.hasResult || localResult.bestIntersectionDistance > result.bestIntersectionDistance)
+            continue;
+
+        localResult.bestResultNormal = (localResult.bestIntersectionPoint - sphere.center).normalized();
+        localResult.bestResultColor = atomState.color;
+        auto worldResult = transform.transformRaycastingResult(localResult);
+        result.addResult(worldResult);
+    }
+}
+
 void Molecule::resetNetForces()
 {
     netForce = Vector3::Zeros();
@@ -704,6 +721,44 @@ void Simulation::createMoleculeWithRandomAtoms(size_t atomCount, size_t molecule
     molecules.push_back(molecule);
 }
 
+RayCastingBestResult Simulation::rayCast(const Ray3D &ray)
+{
+    switch (spatialSubdivisionAlgorithm)
+    {
+    case SpatialSubdivisionAlgorithm::Naive:
+        return rayCastNaive(ray);
+    default:
+        return RayCastingBestResult();
+    }
+}
+
+RayCastingBestResult Simulation::rayCastNaive(const Ray3D &ray)
+{
+    RayCastingBestResult bestResult;
+    for(const MoleculePtr &molecule : molecules )
+        molecule->rayCastNaiveInto(ray, bestResult);
+
+    return bestResult;
+}
+
+/*
+    for(size_t i = 0; i < firstMolecule->atomStates.size(); ++i)
+    {
+        auto &firstAtom = firstMolecule->atomStates[i];
+        auto firstAtomWorldPosition = firstMolecule->transform.transformPosition(firstAtom.position.asVector3());
+        for(size_t j = 0; j < secondMolecule->atomStates.size(); ++j)
+        {
+            auto &secondAtom = secondMolecule->atomStates[j];
+            auto secondAtomWorldPosition = secondMolecule->transform.transformPosition(secondAtom.position.asVector3());
+
+            auto deltaVector = firstAtomWorldPosition - secondAtomWorldPosition;
+            auto deltaLength2 = deltaVector.length2();
+            auto totalRadius = firstAtom.radius + secondAtom.radius;
+            if(deltaLength2 < totalRadius*totalRadius)
+                emitContactPoint(firstMolecule, secondMolecule, i, j);
+        }
+    }
+*/
 
 void Simulation::resetNetForces()
 {
@@ -1292,12 +1347,8 @@ void Simulation::performOptimizationLoadTransform()
     auto &simulationMolecule = molecules[simulationMoleculeIndex];
 
     Scalar energy = computeTotalEnergy();
-    if(energy < simulationMolecule->bestTransformEnergy)
-    {
-        simulationMolecule->bestTransform = simulationMolecule->transform;
-        simulationMolecule->bestTransformEnergy = energy;
-    }
-        
+    simulationMolecule->bestTransform = simulationMolecule->transform;
+    simulationMolecule->bestTransformEnergy = energy;
 }
 
 void Simulation::performOptimizationStep()
