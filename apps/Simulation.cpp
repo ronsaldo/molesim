@@ -550,18 +550,21 @@ void Molecule::createSecondTestMolecule(SpatialSubdivisionAlgorithm spatialSubdi
 void Molecule::rayCastNaiveInto(const Ray3D &ray, RayCastingBestResult &result)
 {
     Ray3D localRay = transform.inverseTransformRay(ray);
+    RayCastingBestResult localResult;
     for(auto &atomState : atomStates)
     {
         Sphere sphere = Sphere(atomState.position.asVector3(), atomState.radius);
-        auto localResult = sphere.intersectionWithRay(localRay);
-        if(!localResult.hasResult || localResult.bestIntersectionDistance > result.bestIntersectionDistance)
+        auto sphereResult = sphere.intersectionWithRay(localRay);
+        if(!sphereResult.hasResult || sphereResult.bestIntersectionDistance > localResult.bestIntersectionDistance)
             continue;
 
-        localResult.bestResultNormal = (localResult.bestIntersectionPoint - sphere.center).normalized();
-        localResult.bestResultColor = atomState.color;
-        auto worldResult = transform.transformRaycastingResult(localResult);
-        result.addResult(worldResult);
+        sphereResult.bestResultNormal = (sphereResult.bestIntersectionPoint - sphere.center).normalized();
+        sphereResult.bestResultColor = atomState.color;
+        localResult.addResult(sphereResult);
     }
+
+    auto worldResult = transform.transformRaycastingResult(localResult);
+    result.addResult(worldResult);
 }
 
 void Molecule::resetNetForces()

@@ -72,17 +72,19 @@ struct RayCastingBestResult
         this->bestIntersectionPoint = intersectionPoint;
     }
     
-    bool addResult(const RayCastingBestResult &result)
+    void addResult(const RayCastingBestResult &result)
     {
+        if(!result.hasResult)
+            return;
+
         if(hasResult && result.bestIntersectionDistance >= bestIntersectionDistance)
-            return false;
+            return;
 
         this->hasResult = true;
         this->bestIntersectionDistance = result.bestIntersectionDistance;
         this->bestIntersectionPoint = result.bestIntersectionPoint;
         this->bestResultNormal = result.bestResultNormal;
         this->bestResultColor = result.bestResultColor;
-        return true;
     }
 
 };
