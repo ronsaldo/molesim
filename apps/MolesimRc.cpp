@@ -21,8 +21,8 @@ public:
     int main(int argc, const char **argv) 
     {
         std::vector<std::string> moleculeFileNames;
-        //SpatialSubdivisionAlgorithm spatialSubdivisionAlgorithm = SpatialSubdivisionAlgorithm::SAH_HLBVH;
-        SpatialSubdivisionAlgorithm spatialSubdivisionAlgorithm = SpatialSubdivisionAlgorithm::Naive;
+        SpatialSubdivisionAlgorithm spatialSubdivisionAlgorithm = SpatialSubdivisionAlgorithm::SAH_HLBVH;
+        //SpatialSubdivisionAlgorithm spatialSubdivisionAlgorithm = SpatialSubdivisionAlgorithm::Naive;
         size_t randomAtomCount = 0;
 
         // Parse the command line

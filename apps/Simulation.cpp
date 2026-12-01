@@ -567,6 +567,27 @@ void Molecule::rayCastNaiveInto(const Ray3D &ray, RayCastingBestResult &result)
     result.addResult(worldResult);
 }
 
+void Molecule::rayCastBVHInto(const Ray3D &ray, RayCastingBestResult &result)
+{
+    Ray3D localRay = transform.inverseTransformRay(ray);
+    RayCastingBestResult localResult;
+
+    bvh.leavesIntersectingRayDo(localRay, [&](size_t atomIndex) {
+        const auto &atomState = atomStates[atomIndex];
+        Sphere sphere = Sphere(atomState.position.asVector3(), atomState.radius);
+        auto sphereResult = sphere.intersectionWithRay(localRay);
+        if(!sphereResult.hasResult || sphereResult.bestIntersectionDistance > localResult.bestIntersectionDistance)
+            return;
+
+        sphereResult.bestResultNormal = (sphereResult.bestIntersectionPoint - sphere.center).normalized();
+        sphereResult.bestResultColor = atomState.color;
+        localResult.addResult(sphereResult);
+    });
+
+    auto worldResult = transform.transformRaycastingResult(localResult);
+    result.addResult(worldResult);
+}
+
 void Molecule::resetNetForces()
 {
     netForce = Vector3::Zeros();
@@ -730,6 +751,11 @@ RayCastingBestResult Simulation::rayCast(const Ray3D &ray)
     {
     case SpatialSubdivisionAlgorithm::Naive:
         return rayCastNaive(ray);
+    case SpatialSubdivisionAlgorithm::BottomUp_LBVH:
+    case SpatialSubdivisionAlgorithm::TopDown_LBVH:
+    case SpatialSubdivisionAlgorithm::SAH_BVH:
+    case SpatialSubdivisionAlgorithm::SAH_HLBVH:
+        return rayCastBVH(ray);
     default:
         return RayCastingBestResult();
     }
@@ -744,24 +770,14 @@ RayCastingBestResult Simulation::rayCastNaive(const Ray3D &ray)
     return bestResult;
 }
 
-/*
-    for(size_t i = 0; i < firstMolecule->atomStates.size(); ++i)
-    {
-        auto &firstAtom = firstMolecule->atomStates[i];
-        auto firstAtomWorldPosition = firstMolecule->transform.transformPosition(firstAtom.position.asVector3());
-        for(size_t j = 0; j < secondMolecule->atomStates.size(); ++j)
-        {
-            auto &secondAtom = secondMolecule->atomStates[j];
-            auto secondAtomWorldPosition = secondMolecule->transform.transformPosition(secondAtom.position.asVector3());
+RayCastingBestResult Simulation::rayCastBVH(const Ray3D &ray)
+{
+    RayCastingBestResult bestResult;
+    for(const MoleculePtr &molecule : molecules )
+        molecule->rayCastBVHInto(ray, bestResult);
 
-            auto deltaVector = firstAtomWorldPosition - secondAtomWorldPosition;
-            auto deltaLength2 = deltaVector.length2();
-            auto totalRadius = firstAtom.radius + secondAtom.radius;
-            if(deltaLength2 < totalRadius*totalRadius)
-                emitContactPoint(firstMolecule, secondMolecule, i, j);
-        }
-    }
-*/
+    return bestResult;
+}
 
 void Simulation::resetNetForces()
 {
