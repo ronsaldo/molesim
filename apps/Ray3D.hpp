@@ -52,6 +52,43 @@ public:
     Scalar tmin, tmax;
 };
 
+struct RayCastingBestResult
+{
+    Ray3D ray;
+    bool hasResult;
+    Scalar bestIntersectionDistance;
+    Vector3 bestIntersectionPoint;
+    Vector3 bestResultNormal;
+    Vector4 bestResultColor;
+
+    RayCastingBestResult()
+        : hasResult(false), bestIntersectionDistance(INFINITY)
+    {
+    }
+
+    void setResult(Ray3D ray, Scalar intersectionPoint)
+    {
+        this->hasResult = true;
+        this->ray = ray;
+        this->bestIntersectionDistance = intersectionPoint;
+        this->bestIntersectionPoint = ray.pointAtDistance(intersectionPoint);
+    }
+    
+    bool addResult(const RayCastingBestResult &result)
+    {
+        if(hasResult && result.bestIntersectionDistance >= bestIntersectionDistance)
+            return false;
+
+        this->hasResult = true;
+        this->bestIntersectionDistance = result.bestIntersectionDistance;
+        this->bestIntersectionPoint = result.bestIntersectionPoint;
+        this->bestResultNormal = result.bestResultNormal;
+        this->bestResultColor = result.bestResultColor;
+        return true;
+    }
+
+};
+
 struct RayCastingResult
 {
     Ray3D ray;

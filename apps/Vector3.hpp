@@ -250,6 +250,11 @@ inline Vector3 max(Vector3 a, Vector3 b)
 }
 #endif
 
+inline Vector3 mix(Vector3 a, Vector3 b, Scalar alpha)
+{
+    return a*(1 - alpha) + b*alpha;
+}
+
 class CompactVector3
 {
 public:

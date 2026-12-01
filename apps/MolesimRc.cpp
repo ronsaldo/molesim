@@ -1,4 +1,5 @@
 #include "Simulation.hpp"
+#include "Frustum.hpp"
 #include "SDL.h"
 
 namespace Molesim
@@ -228,29 +229,67 @@ public:
         
     }
 
+    void renderSetupCamera()
+    {
+        // Update and upload the camera state
+        cameraMatrix = Matrix3x3::XRotation(cameraAngle.x) * Matrix3x3::YRotation(cameraAngle.y);
+        auto cameraInverseTranslation = cameraMatrix * -cameraTranslation;
+
+        cameraInverseMatrix4x4 = Matrix4x4::WithMatrix3x3AndTranslation(cameraMatrix, cameraInverseTranslation);
+        cameraMatrix4x4 = cameraInverseMatrix4x4.inverse();
+
+        float cameraFovY = 60.0;
+        float cameraAspect = float(screenWidth)/float(screenHeight);
+        viewFrustum.makePerspective(cameraFovY, cameraAspect, cameraNearDistance, cameraFarDistance);
+
+        worldFrustum = viewFrustum.transformedWithMatrix(cameraMatrix4x4);
+    }
+
+    RayCastingBestResult rayCast(const Ray3D &ray)
+    {
+        Sphere sphere = Sphere(Vector3::Zeros(), 1.0);
+        auto rayCastResult = sphere.intersectionWithRay(ray);
+        if(!rayCastResult.hasResult)
+            return RayCastingBestResult();
+
+        rayCastResult.bestResultNormal = (rayCastResult.bestIntersectionPoint - sphere.center).normalized();
+        rayCastResult.bestResultColor = Vector4(1, 1, 1, 1);
+        return rayCastResult;
+    }
+
     void render()
     {
+        renderSetupCamera();
         uint8_t *lockedPixels = 0;
         int lockedPixelsPitch = 0;
         SDL_LockTexture(renderTexture, nullptr, reinterpret_cast<void**> (&lockedPixels), &lockedPixelsPitch);
 
         float inverseScreenWidth = 1.0f / screenWidth;
         float inverseScreenHeight = 1.0f / screenHeight;
-
         uint8_t *destinationRow = lockedPixels;
         for(int y = 0; y < screenHeight; ++y) {
-            float beta = float(y) * inverseScreenHeight;
+            float beta = 1.0f - float(y) * inverseScreenHeight;
             uint32_t *rowPixels = reinterpret_cast<uint32_t*> (destinationRow);
 
             for(int x = 0; x < screenWidth; ++x) {
                 float alpha = float(x) * inverseScreenWidth;
 
-                uint8_t r = alpha * 255.0f;
-                uint8_t g = beta * 255.0f;
-                uint8_t b = 0;
-                uint8_t a = 0xff;
-
-                rowPixels[x] = b | (g << 8) | (r << 16) | (a << 24);
+                Ray3D ray = worldFrustum.rayForNormalizedPoint(alpha, beta);
+                auto rayResult = rayCast(ray);
+                if(rayResult.hasResult)
+                {
+                    float NdotV = max(0.0, -ray.direction.dot(rayResult.bestResultNormal));
+                    Vector4 color = rayResult.bestResultColor*NdotV;
+                    uint8_t r = color.x*255;
+                    uint8_t g = color.y*255;
+                    uint8_t b = color.z*255;
+                    uint8_t a = 0xff;
+                    rowPixels[x] = b | (g << 8) | (r << 16) | (a << 24);
+                }
+                else
+                {
+                    rowPixels[x] = 0xff404040;
+                }
             }
             
             destinationRow += lockedPixelsPitch;
@@ -262,16 +301,23 @@ public:
         SDL_RenderPresent(renderer);
     }
 
-    int screenWidth = 60*16;
-    int screenHeight = 60*9;
+    int screenWidth = 30*16;
+    int screenHeight = 30*9;
     bool isQuitting = false;
     SDL_Window *window = nullptr;
     SDL_Renderer *renderer = nullptr;
     SDL_Texture *renderTexture = nullptr;
 
     Matrix3x3 cameraMatrix = Matrix3x3::Identity();
+    Matrix4x4 cameraInverseMatrix4x4;
+    Matrix4x4 cameraMatrix4x4;
     Vector3 cameraAngle = Vector3{0, 0, 0};
     Vector3 cameraTranslation = Vector3{0, 0.5, 2};
+
+    Scalar cameraNearDistance = 0.1f;
+    Scalar cameraFarDistance = 1000.0f;
+    Frustum viewFrustum;
+    Frustum worldFrustum;
 
     SimulationPtr simulation;
 };

@@ -36,6 +36,32 @@ public:
         return max((center - o.center).length() - (radius + o.radius), 0);
     }
 
+    RayCastingBestResult intersectionWithRay(const Ray3D &ray) const
+    {
+        // Ray sphere intersection formula from: https://viclw17.github.io/2018/07/16/raytracing-ray-sphere-intersection/
+        auto a = ray.direction.dot(ray.direction);
+        auto b = 2*(ray.direction.dot(ray.origin - center));
+        auto c = (ray.origin - center).length2() - (radius*radius);
+
+        auto delta = b*b - 4*a*c;
+
+        RayCastingBestResult result;
+        result.ray = ray;
+        auto hasIntersection = delta >= 0;
+        if(!hasIntersection)
+            return result;
+
+        auto deltaSqrt = sqrt(delta);
+        auto t1 = (-b - deltaSqrt) / (2*a);
+        auto t2 = (-b + deltaSqrt) / (2*a);
+        auto intersectionPoint = min(t1, t2);
+        if (intersectionPoint < ray.tmin)
+            return result;
+
+        result.setResult(ray, intersectionPoint);
+        return result;
+    }
+
     RayCastingResult intersectionsWithRay(const Ray3D &ray) const
     {
         // Ray sphere intersection formula from: https://viclw17.github.io/2018/07/16/raytracing-ray-sphere-intersection/
