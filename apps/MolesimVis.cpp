@@ -119,7 +119,6 @@ public:
             {
                 moleculeFileNames.push_back(arg);
             }
-
         }
 
         // Load the molecules
