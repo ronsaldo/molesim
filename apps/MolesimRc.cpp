@@ -178,6 +178,24 @@ public:
         
     }
 
+    void onMouseMotionEvent(const SDL_MouseMotionEvent &event)
+    {
+        if(event.state & SDL_BUTTON_LMASK)
+        {
+            cameraAngle += Vector3(float(event.yrel), float(event.xrel), 0) * float(0.1f/M_PI);
+            cameraAngle.x = std::min(std::max(cameraAngle.x, float(-M_PI*0.5)), float(M_PI*0.5));
+        }
+        else if(event.state & SDL_BUTTON_RMASK)
+        {
+            cameraTranslation += cameraMatrix.transposed() * Vector3(float(event.xrel), float(-event.yrel), 0) * 0.1f;
+        }
+    }
+
+    void onMouseWheelEvent(const SDL_MouseWheelEvent &event)
+    {
+        cameraTranslation += cameraMatrix.transposed() * Vector3(0, 0, -event.y);
+    }
+
     void processEvent(SDL_Event *event)
     {
         switch(event->type)
@@ -187,6 +205,12 @@ public:
             break;
         case SDL_KEYUP:
             onKeyUp(&event->key);
+            break;
+        case SDL_MOUSEMOTION:
+            onMouseMotionEvent(event->motion);
+            break;
+        case SDL_MOUSEWHEEL:
+            onMouseWheelEvent(event->wheel);
             break;
         case SDL_QUIT:
             isQuitting = true;
@@ -210,12 +234,19 @@ public:
         int lockedPixelsPitch = 0;
         SDL_LockTexture(renderTexture, nullptr, reinterpret_cast<void**> (&lockedPixels), &lockedPixelsPitch);
 
+        float inverseScreenWidth = 1.0f / screenWidth;
+        float inverseScreenHeight = 1.0f / screenHeight;
+
         uint8_t *destinationRow = lockedPixels;
         for(int y = 0; y < screenHeight; ++y) {
+            float beta = float(y) * inverseScreenHeight;
             uint32_t *rowPixels = reinterpret_cast<uint32_t*> (destinationRow);
+
             for(int x = 0; x < screenWidth; ++x) {
-                uint8_t r = x & 0xff;
-                uint8_t g = y & 0xff;
+                float alpha = float(x) * inverseScreenWidth;
+
+                uint8_t r = alpha * 255.0f;
+                uint8_t g = beta * 255.0f;
                 uint8_t b = 0;
                 uint8_t a = 0xff;
 
@@ -237,6 +268,11 @@ public:
     SDL_Window *window = nullptr;
     SDL_Renderer *renderer = nullptr;
     SDL_Texture *renderTexture = nullptr;
+
+    Matrix3x3 cameraMatrix = Matrix3x3::Identity();
+    Vector3 cameraAngle = Vector3{0, 0, 0};
+    Vector3 cameraTranslation = Vector3{0, 0.5, 2};
+
     SimulationPtr simulation;
 };
 
