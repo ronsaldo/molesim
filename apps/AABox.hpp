@@ -200,7 +200,7 @@ public:
         return result;
     }
 
-    bool hasIntersectionWithRay(const Ray3D &ray) const
+    RayCastingBestResult bestIntersectionWithRay(const Ray3D &ray) const
     {
         // Slab testing algorithm from: A Ray-Box Intersection Algorithm andEfficient Dynamic Voxel Rendering. By Majercik et al
         auto t0 = (minCorner - ray.origin)*ray.inverseDirection;
@@ -213,7 +213,15 @@ public:
         auto minTMax = min(min(min(tmax.x, tmax.y), tmax.z), ray.tmax);
 
         auto hasIntersection = maxTMin <= minTMax;
-        return hasIntersection;
+        RayCastingBestResult result;
+        if(hasIntersection)
+            result.setResult(maxTMin, ray.pointAtDistance(maxTMin));
+        return result;
+    }
+
+    bool hasIntersectionWithRay(const Ray3D &ray) const
+    {
+        return bestIntersectionWithRay(ray).hasResult;
     }
 
     Vector3 positiveVertex(const Vector3 &D) const

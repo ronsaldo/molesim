@@ -570,9 +570,7 @@ void Molecule::rayCastNaiveInto(const Ray3D &ray, RayCastingBestResult &result)
 void Molecule::rayCastBVHInto(const Ray3D &ray, RayCastingBestResult &result)
 {
     Ray3D localRay = transform.inverseTransformRay(ray);
-    RayCastingBestResult localResult;
-
-    bvh.leavesIntersectingRayDo(localRay, [&](size_t atomIndex) {
+    RayCastingBestResult bestLocalResult = bvh.firstLeavesIntersectingRayDo(localRay, [&](size_t atomIndex, RayCastingBestResult &localResult) {
         const auto &atomState = atomStates[atomIndex];
         Sphere sphere = Sphere(atomState.position.asVector3(), atomState.radius);
         auto sphereResult = sphere.intersectionWithRay(localRay);
@@ -584,7 +582,7 @@ void Molecule::rayCastBVHInto(const Ray3D &ray, RayCastingBestResult &result)
         localResult.addResult(sphereResult);
     });
 
-    auto worldResult = transform.transformRaycastingResult(localResult);
+    auto worldResult = transform.transformRaycastingResult(bestLocalResult);
     result.addResult(worldResult);
 }
 

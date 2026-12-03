@@ -82,6 +82,47 @@ struct BoundingVolumeHierarchyNode
                 rightChild->leavesIntersectingRayDo(ray, aBlock);
         }
     }
+
+    //RayCastingBestResult bestResult;
+    template<typename FT>
+    void firstLeavesIntersectingRayDo(const Ray3D &ray, RayCastingBestResult &bestResult, FT &&aBlock)
+    {
+        RayCastingBestResult valueResult = volume.bestIntersectionWithRay(ray);
+        if(!valueResult.hasResult
+            || (bestResult.hasResult && valueResult.bestIntersectionDistance > bestResult.bestIntersectionDistance))
+            return;
+        
+        if(isLeaf)
+        {
+            return aBlock(payload, bestResult);
+        }
+        else
+        {
+            auto leftChildIntersection = leftChild->volume.bestIntersectionWithRay(ray);
+            auto rightChildIntersection = rightChild->volume.bestIntersectionWithRay(ray);
+            if(leftChildIntersection.hasResult && rightChildIntersection.hasResult){
+                if(leftChildIntersection.bestIntersectionDistance < rightChildIntersection.bestIntersectionDistance)
+                {
+                    leftChild->firstLeavesIntersectingRayDo(ray, bestResult, aBlock);
+                    rightChild->firstLeavesIntersectingRayDo(ray, bestResult, aBlock);
+                }
+                else
+                {
+                    rightChild->firstLeavesIntersectingRayDo(ray, bestResult, aBlock);
+                    leftChild->firstLeavesIntersectingRayDo(ray, bestResult, aBlock);
+                }
+            }
+            else if(leftChildIntersection.hasResult)
+            {
+                leftChild->firstLeavesIntersectingRayDo(ray, bestResult, aBlock);
+            }
+            else if(rightChildIntersection.hasResult)
+            {
+                rightChild->firstLeavesIntersectingRayDo(ray, bestResult, aBlock);
+            }
+
+        }
+    }
 };
 
 template<typename PT>
@@ -101,6 +142,17 @@ public:
             return;
 
         rootNode->leavesIntersectingBoxDo(box, aBlock);
+    }
+
+    template<typename FT>
+    RayCastingBestResult firstLeavesIntersectingRayDo(const Ray3D &ray, FT &&aBlock)
+    {
+        RayCastingBestResult bestResult;
+        if(!rootNode)
+            return bestResult;
+
+        rootNode->firstLeavesIntersectingRayDo(ray, bestResult, aBlock);
+        return bestResult;
     }
 
     template<typename FT>
