@@ -61,6 +61,11 @@ public:
         return result;
     }
 
+    bool hasIntersectionWithRay(const Ray3D &ray) const
+    {
+        return intersectionWithRay(ray).hasResult;
+    }
+
     RayCastingResult intersectionsWithRay(const Ray3D &ray) const
     {
         // Ray sphere intersection formula from: https://viclw17.github.io/2018/07/16/raytracing-ray-sphere-intersection/
