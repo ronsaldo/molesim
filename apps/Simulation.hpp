@@ -190,6 +190,7 @@ struct Molecule
     void rayCastNaiveInto(const Ray3D &ray, RayCastingBestResult &result);
     void rayCastBVHInto(const Ray3D &ray, RayCastingBestResult &result);
     void rayCastKDTreeInto(const Ray3D &ray, RayCastingBestResult &result);
+    void rayCastOctreeInto(const Ray3D &ray, RayCastingBestResult &result);
 };
 
 struct Simulation
@@ -204,6 +205,7 @@ struct Simulation
     RayCastingBestResult rayCastNaive(const Ray3D &ray);
     RayCastingBestResult rayCastBVH(const Ray3D &ray);
     RayCastingBestResult rayCastKDTree(const Ray3D &ray);
+    RayCastingBestResult rayCastOctree(const Ray3D &ray);
 
     void resetNetForces();
     void evaluateForceGenerators(float deltaTime);

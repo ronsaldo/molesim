@@ -606,6 +606,28 @@ void Molecule::rayCastKDTreeInto(const Ray3D &ray, RayCastingBestResult &result)
     result.addResult(worldResult);
 }
 
+void Molecule::rayCastOctreeInto(const Ray3D &ray, RayCastingBestResult &result)
+{
+    Ray3D localRay = transform.inverseTransformRay(ray);
+
+    RayCastingBestResult localResult;
+    
+    octree.nodesIntersectingRayDo(localRay, [&](size_t atomIndex) {
+        const auto &atomState = atomStates[atomIndex];
+        Sphere sphere = Sphere(atomState.position.asVector3(), atomState.radius);
+        auto sphereResult = sphere.intersectionWithRay(localRay);
+        if(!sphereResult.hasResult || sphereResult.bestIntersectionDistance > localResult.bestIntersectionDistance)
+            return;
+
+        sphereResult.bestResultNormal = (sphereResult.bestIntersectionPoint - sphere.center).normalized();
+        sphereResult.bestResultColor = atomState.color;
+        localResult.addResult(sphereResult);
+    });
+
+    auto worldResult = transform.transformRaycastingResult(localResult);
+    result.addResult(worldResult);
+}
+
 void Molecule::resetNetForces()
 {
     netForce = Vector3::Zeros();
@@ -771,6 +793,8 @@ RayCastingBestResult Simulation::rayCast(const Ray3D &ray)
         return rayCastNaive(ray);
     case SpatialSubdivisionAlgorithm::KDTree:
         return rayCastKDTree(ray);
+    case SpatialSubdivisionAlgorithm::Octree:
+        return rayCastOctree(ray);
     case SpatialSubdivisionAlgorithm::BottomUp_LBVH:
     case SpatialSubdivisionAlgorithm::TopDown_LBVH:
     case SpatialSubdivisionAlgorithm::SAH_BVH:
@@ -806,7 +830,15 @@ RayCastingBestResult Simulation::rayCastKDTree(const Ray3D &ray)
         molecule->rayCastKDTreeInto(ray, bestResult);
 
     return bestResult;
+}
 
+RayCastingBestResult Simulation::rayCastOctree(const Ray3D &ray)
+{
+    RayCastingBestResult bestResult;
+    for(const MoleculePtr &molecule : molecules)
+        molecule->rayCastOctreeInto(ray, bestResult);
+
+    return bestResult;
 }
 
 void Simulation::resetNetForces()

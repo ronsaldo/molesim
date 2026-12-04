@@ -132,6 +132,24 @@ struct OctreeNode
                 child->nodesIntersectingBoxDo(box, aBlock);
         }
     }
+
+    template<typename FT>
+    void nodesIntersectingRayDo(const Ray3D &ray, FT &&aBlock)
+    {
+        if(!boundingBox.hasIntersectionWithRay(ray))
+            return;
+
+        if(isLeaf())
+        {
+            for(auto &entry : entries)
+                aBlock(entry.payload);
+        }
+        else
+        {
+            for(auto &child : children)
+                child->nodesIntersectingRayDo(ray, aBlock);
+        }   
+    }
 };
 
 template<typename PT>
@@ -170,6 +188,12 @@ struct Octree
             visitedElements.insert(payload);
             aBlock(payload);
         });
+    }
+
+    template<typename FT>
+    void nodesIntersectingRayDo(const Ray3D &ray, FT &&aBlock)
+    {
+        rootNode->nodesIntersectingRayDo(ray, aBlock);
     }
 
     std::shared_ptr<NodeType> rootNode;
