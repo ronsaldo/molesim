@@ -610,6 +610,22 @@ void Molecule::rayCastOctreeInto(const Ray3D &ray, RayCastingBestResult &result)
 {
     Ray3D localRay = transform.inverseTransformRay(ray);
 
+    RayCastingBestResult bestLocalResult = octree.firstLeavesIntersectingRayDo(localRay, [&](size_t atomIndex, RayCastingBestResult &localResult) {
+        const auto &atomState = atomStates[atomIndex];
+        Sphere sphere = Sphere(atomState.position.asVector3(), atomState.radius);
+        auto sphereResult = sphere.intersectionWithRay(localRay);
+        if(!sphereResult.hasResult || sphereResult.bestIntersectionDistance > localResult.bestIntersectionDistance)
+            return;
+
+        sphereResult.bestResultNormal = (sphereResult.bestIntersectionPoint - sphere.center).normalized();
+        sphereResult.bestResultColor = atomState.color;
+        localResult.addResult(sphereResult);
+    });
+    
+    auto worldResult = transform.transformRaycastingResult(bestLocalResult);
+    result.addResult(worldResult);
+    /*Ray3D localRay = transform.inverseTransformRay(ray);
+
     RayCastingBestResult localResult;
     
     octree.nodesIntersectingRayDo(localRay, [&](size_t atomIndex) {
@@ -625,7 +641,7 @@ void Molecule::rayCastOctreeInto(const Ray3D &ray, RayCastingBestResult &result)
     });
 
     auto worldResult = transform.transformRaycastingResult(localResult);
-    result.addResult(worldResult);
+    result.addResult(worldResult);*/
 }
 
 void Molecule::resetNetForces()

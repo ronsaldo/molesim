@@ -150,6 +150,25 @@ struct OctreeNode
                 child->nodesIntersectingRayDo(ray, aBlock);
         }   
     }
+
+    template<typename FT>
+    void firstLeavesIntersectingRayDo(const Ray3D &ray, RayCastingBestResult &bestResult, FT &&aBlock)
+    {
+        RayCastingBestResult volumeResult = boundingBox.bestIntersectionWithRay(ray);
+        if(!volumeResult.hasResult || (bestResult.hasResult && volumeResult.bestIntersectionDistance > bestResult.bestIntersectionDistance))
+            return;
+
+        if(isLeaf())
+        {
+            for(auto &entry : entries)
+                aBlock(entry.payload, bestResult);
+        }
+        else
+        {
+            for(auto &child : children)
+                child->firstLeavesIntersectingRayDo(ray, bestResult, aBlock);
+        }   
+    }
 };
 
 template<typename PT>
@@ -194,6 +213,17 @@ struct Octree
     void nodesIntersectingRayDo(const Ray3D &ray, FT &&aBlock)
     {
         rootNode->nodesIntersectingRayDo(ray, aBlock);
+    }
+
+    template<typename FT>
+    RayCastingBestResult firstLeavesIntersectingRayDo(const Ray3D &ray, FT &&aBlock)
+    {
+        RayCastingBestResult bestResult;
+        if(!rootNode)
+            return bestResult;
+
+        rootNode->firstLeavesIntersectingRayDo(ray, bestResult, aBlock);
+        return bestResult;
     }
 
     std::shared_ptr<NodeType> rootNode;
