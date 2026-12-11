@@ -23,6 +23,7 @@ public:
     {
         origin = boundingBox.minCorner;
         extent = boundingBox.extent();
+        this->boundingBox = boundingBox;
         cellSize = extent / Vector3(gridSize.x, gridSize.y, gridSize.z);
         grid.resize(gridSize.x * gridSize.y * gridSize.z);
     }
@@ -124,6 +125,33 @@ public:
         }
     }
 
+    template<typename FT>
+    RayCastingBestResult firstLeavesIntersectingRayDo(const Ray3D &ray, FT &&aBlock)
+    {
+        RayCastingBestResult bestResult;
+        for(int x = 0; x < gridSize.x; ++x) 
+        {
+            for(int y = 0; y < gridSize.y; ++y) 
+            {
+                for(int z = 0; z < gridSize.z; ++z)
+                {
+                    auto currentCell = IVector3(x, y, z) ;
+                    auto currentCellIndex = getGridIndex(currentCell);
+                    
+                    auto &cell = grid[currentCellIndex];
+                    for(auto cellElement : cell)
+                    {
+                        aBlock(cellElement, bestResult);
+                    }
+                }
+            }
+            
+        }
+
+        return bestResult;
+    }
+
+    AABox boundingBox;
     Vector3 origin;
     Vector3 extent;
     Vector3 cellSize;

@@ -188,6 +188,7 @@ struct Molecule
     void createSecondTestMolecule(SpatialSubdivisionAlgorithm spatialSubdivisionAlgorithm);
 
     void rayCastNaiveInto(const Ray3D &ray, RayCastingBestResult &result);
+    void rayCastGridInto(const Ray3D &ray, RayCastingBestResult &result);
     void rayCastBVHInto(const Ray3D &ray, RayCastingBestResult &result);
     void rayCastKDTreeInto(const Ray3D &ray, RayCastingBestResult &result);
     void rayCastOctreeInto(const Ray3D &ray, RayCastingBestResult &result);
@@ -203,6 +204,7 @@ struct Simulation
 
     RayCastingBestResult rayCast(const Ray3D &ray);
     RayCastingBestResult rayCastNaive(const Ray3D &ray);
+    RayCastingBestResult rayCastGrid(const Ray3D &ray);
     RayCastingBestResult rayCastBVH(const Ray3D &ray);
     RayCastingBestResult rayCastKDTree(const Ray3D &ray);
     RayCastingBestResult rayCastOctree(const Ray3D &ray);
