@@ -129,23 +129,95 @@ public:
     RayCastingBestResult firstLeavesIntersectingRayDo(const Ray3D &ray, FT &&aBlock)
     {
         RayCastingBestResult bestResult;
-        for(int x = 0; x < gridSize.x; ++x) 
+
+        Scalar tEntry;
+        Scalar tExit;
+        if(!boundingBox.bestIntersectionsWithRay(ray, tEntry, tExit))
+            return bestResult;
+
+        tEntry = std::max(Scalar(0.0), tEntry);
+        Vector3 startPosition = ray.pointAtDistance(tEntry);
+
+        // Starting current cell
+        auto currentCell = getGridPosition(startPosition);
+
+        // Step sizes.
+        int stepX = (ray.direction.x > 0) ? 1 : -1;
+        int stepY = (ray.direction.y > 0) ? 1 : -1;
+        int stepZ = (ray.direction.z > 0) ? 1 : -1;
+
+        // Distance between cell boundaries.
+        Scalar tDeltaX = ray.direction.x != 0
+            ? cellSize.x / std::abs(ray.direction.x)
+            : std::numeric_limits<float>::infinity();
+
+        Scalar tDeltaY = ray.direction.y != 0
+            ? cellSize.y / std::abs(ray.direction.y)
+            : std::numeric_limits<float>::infinity();
+
+        Scalar tDeltaZ = ray.direction.z != 0
+            ? cellSize.z / std::abs(ray.direction.z)
+            : std::numeric_limits<float>::infinity();
+
+        // Distance to first cell boundary.
+        Scalar nextX = ray.direction.x > 0
+            ? (currentCell.x + 1) * cellSize.x
+            : currentCell.x * cellSize.x;
+
+        Scalar nextY = ray.direction.y > 0
+            ? (currentCell.y + 1) * cellSize.y
+            : currentCell.y * cellSize.y;
+
+        Scalar nextZ = ray.direction.z > 0
+            ? (currentCell.z + 1) * cellSize.z
+            : currentCell.z * cellSize.z;
+
+        Scalar tMaxX = ray.direction.x != 0
+            ? (nextX - startPosition.x) / ray.direction.x
+            : std::numeric_limits<Scalar>::infinity();
+
+        Scalar tMaxY = ray.direction.y != 0
+            ? (nextY - startPosition.y) / ray.direction.y
+            : std::numeric_limits<Scalar>::infinity();
+
+        Scalar tMaxZ = ray.direction.z != 0
+            ? (nextZ - startPosition.z) / ray.direction.z
+            : std::numeric_limits<Scalar>::infinity();
+
+        Scalar currentT = tEntry;
+        while (currentT <= tExit)
         {
-            for(int y = 0; y < gridSize.y; ++y) 
-            {
-                for(int z = 0; z < gridSize.z; ++z)
-                {
-                    auto currentCell = IVector3(x, y, z) ;
-                    auto currentCellIndex = getGridIndex(currentCell);
-                    
-                    auto &cell = grid[currentCellIndex];
-                    for(auto cellElement : cell)
-                    {
-                        aBlock(cellElement, bestResult);
-                    }
-                }
-            }
+            auto currentCellIndex = getGridIndex(currentCell);
+            //printf("%d %d %d\n", currentCell.x, currentCell.y, currentCell.z);
+            auto &cell = grid[currentCellIndex];
+            for(auto cellElement : cell)
+                aBlock(cellElement, bestResult);
             
+            Scalar nextT = std::min(tMaxX, std::min(tMaxY, tMaxZ));
+            if(bestResult.hasResult && bestResult.bestIntersectionDistance <= currentT)
+                break;
+
+            constexpr Scalar epsilon = Scalar(1e-6);
+
+            if (tMaxX <= nextT + epsilon)
+            {
+                currentCell.x += stepX;
+                tMaxX += tDeltaX;
+            }
+
+            if (tMaxY <= nextT + epsilon)
+            {
+                currentCell.y += stepY;
+                tMaxY += tDeltaY;
+            }
+
+            if (tMaxZ <= nextT + epsilon)
+            {
+                currentCell.z += stepZ;
+                tMaxZ += tDeltaZ;
+            }
+
+            currentT = nextT;
         }
 
         return bestResult;

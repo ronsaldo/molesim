@@ -219,6 +219,24 @@ public:
         return result;
     }
 
+    bool bestIntersectionsWithRay(const Ray3D &ray, Scalar &tEntry, Scalar &tExit) const
+    {
+        // Slab testing algorithm from: A Ray-Box Intersection Algorithm andEfficient Dynamic Voxel Rendering. By Majercik et al
+        auto t0 = (minCorner - ray.origin)*ray.inverseDirection;
+        auto t1 = (maxCorner - ray.origin)*ray.inverseDirection;
+
+        auto tmin = min(t0, t1);
+        auto tmax = max(t0, t1);
+
+        auto maxTMin = max(max(max(tmin.x, tmin.y), tmin.z), ray.tmin);
+        auto minTMax = min(min(min(tmax.x, tmax.y), tmax.z), ray.tmax);
+
+        auto hasIntersection = maxTMin <= minTMax;
+        tEntry = maxTMin;
+        tExit = minTMax;
+        return hasIntersection;
+    }
+
     bool hasIntersectionWithRay(const Ray3D &ray) const
     {
         return bestIntersectionWithRay(ray).hasResult;
