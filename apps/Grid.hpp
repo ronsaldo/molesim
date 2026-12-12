@@ -149,15 +149,15 @@ public:
         // Distance between cell boundaries.
         Scalar tDeltaX = ray.direction.x != 0
             ? cellSize.x / std::abs(ray.direction.x)
-            : std::numeric_limits<float>::infinity();
+            : std::numeric_limits<Scalar>::infinity();
 
         Scalar tDeltaY = ray.direction.y != 0
             ? cellSize.y / std::abs(ray.direction.y)
-            : std::numeric_limits<float>::infinity();
+            : std::numeric_limits<Scalar>::infinity();
 
         Scalar tDeltaZ = ray.direction.z != 0
             ? cellSize.z / std::abs(ray.direction.z)
-            : std::numeric_limits<float>::infinity();
+            : std::numeric_limits<Scalar>::infinity();
 
         // Distance to first cell boundary.
         Scalar nextX = ray.direction.x > 0
