@@ -22,10 +22,13 @@ public:
     void setupForBoundingBox(const AABox &boundingBox)
     {
         origin = boundingBox.minCorner;
-        extent = boundingBox.extent();
+        Vector3 boundingBoxExtent = boundingBox.extent();
+        auto maxExtent = std::max(boundingBoxExtent.x, std::max(boundingBoxExtent.y, boundingBoxExtent.z));
+
+        extent = Vector3(maxExtent);
         this->boundingBox = boundingBox;
-        cellSize = extent / Vector3(gridSize.x, gridSize.y, gridSize.z);
-        grid.resize(gridSize.x * gridSize.y * gridSize.z);
+        cellSize = maxExtent / gridSize;
+        grid.resize(gridSize * gridSize * gridSize);
     }
 
     void addPoint(const Vector3 &point, const PayloadType &payload)
@@ -39,7 +42,7 @@ public:
     void addBoundingBox(const AABox &box, const PayloadType &payload)
     {
         auto minGridPosition = max(getGridPosition(box.minCorner), IVector3(0));
-        auto maxGridPosition = min(getGridPosition(box.maxCorner), gridSize - IVector3(1));
+        auto maxGridPosition = min(getGridPosition(box.maxCorner), IVector3(gridSize - 1));
         //printf("boxMin: %f %f %f\n", box.minCorner.x, box.minCorner.y, box.minCorner.z);
         //printf("boxMax: %f %f %f\n", box.maxCorner.x, box.maxCorner.y, box.maxCorner.z);
 
@@ -71,21 +74,21 @@ public:
     IVector3 getGridPosition(const Vector3 &position) const
     {
         IVector3 gridPos;
-        gridPos.x = int(floor((position.x - origin.x) /cellSize.x ));
-        gridPos.y = int(floor((position.y - origin.y) /cellSize.y ));
-        gridPos.z = int(floor((position.z - origin.z) /cellSize.z ));
+        gridPos.x = int(floor((position.x - origin.x) / cellSize));
+        gridPos.y = int(floor((position.y - origin.y) / cellSize));
+        gridPos.z = int(floor((position.z - origin.z) / cellSize));
         return gridPos;
     }
 
     size_t getGridIndex(IVector3 gridPosition) const
     {
         // Wrap grid. Assumes size is a power of two.
-        gridPosition.x &= gridSize.x - 1;
-        gridPosition.y &= gridSize.y - 1;
-        gridPosition.z &= gridSize.z - 1;
+        gridPosition.x &= gridSize - 1;
+        gridPosition.y &= gridSize - 1;
+        gridPosition.z &= gridSize - 1;
         return
-            gridPosition.z*gridSize.y*gridSize.x +
-            gridPosition.y*gridSize.x +
+            gridPosition.z*gridSize*gridSize +
+            gridPosition.y*gridSize +
             gridPosition.x;
     }
 
@@ -93,7 +96,7 @@ public:
     void nodesIntersectingBoxDo(const AABox &box, FT &&aBlock)
     {
         auto minGridPosition = max(getGridPosition(box.minCorner), IVector3(0));
-        auto maxGridPosition = min(getGridPosition(box.maxCorner), gridSize - IVector3(1));
+        auto maxGridPosition = min(getGridPosition(box.maxCorner), IVector3(gridSize - 1));
         //printf("boxMin: %f %f %f\n", box.minCorner.x, box.minCorner.y, box.minCorner.z);
         //printf("boxMax: %f %f %f\n", box.maxCorner.x, box.maxCorner.y, box.maxCorner.z);
 
@@ -135,6 +138,8 @@ public:
         if(!boundingBox.bestIntersectionsWithRay(ray, tEntry, tExit))
             return bestResult;
 
+        //printf("Cell size %f\n", cellSize);
+
         tEntry = std::max(Scalar(0.0), tEntry);
         Vector3 startPosition = ray.pointAtDistance(tEntry);
 
@@ -148,29 +153,29 @@ public:
 
         // Distance between cell boundaries.
         Scalar tDeltaX = ray.direction.x != 0
-            ? cellSize.x / std::abs(ray.direction.x)
+            ? cellSize / std::abs(ray.direction.x)
             : std::numeric_limits<Scalar>::infinity();
 
         Scalar tDeltaY = ray.direction.y != 0
-            ? cellSize.y / std::abs(ray.direction.y)
+            ? cellSize / std::abs(ray.direction.y)
             : std::numeric_limits<Scalar>::infinity();
 
         Scalar tDeltaZ = ray.direction.z != 0
-            ? cellSize.z / std::abs(ray.direction.z)
+            ? cellSize / std::abs(ray.direction.z)
             : std::numeric_limits<Scalar>::infinity();
 
         // Distance to first cell boundary.
         Scalar nextX = ray.direction.x > 0
-            ? (currentCell.x + 1) * cellSize.x
-            : currentCell.x * cellSize.x;
+            ? (currentCell.x + 1) * cellSize
+            : currentCell.x * cellSize;
 
         Scalar nextY = ray.direction.y > 0
-            ? (currentCell.y + 1) * cellSize.y
-            : currentCell.y * cellSize.y;
+            ? (currentCell.y + 1) * cellSize
+            : currentCell.y * cellSize;
 
         Scalar nextZ = ray.direction.z > 0
-            ? (currentCell.z + 1) * cellSize.z
-            : currentCell.z * cellSize.z;
+            ? (currentCell.z + 1) * cellSize
+            : currentCell.z * cellSize;
 
         Scalar tMaxX = ray.direction.x != 0
             ? (nextX - startPosition.x) / ray.direction.x
@@ -226,8 +231,8 @@ public:
     AABox boundingBox;
     Vector3 origin;
     Vector3 extent;
-    Vector3 cellSize;
-    IVector3 gridSize = IVector3(16, 16, 16);
+    Scalar cellSize;
+    int gridSize = 16;
     std::vector<std::vector<PayloadType>> grid;
 };
 
