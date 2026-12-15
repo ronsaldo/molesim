@@ -138,10 +138,9 @@ public:
         if(!boundingBox.bestIntersectionsWithRay(ray, tEntry, tExit))
             return bestResult;
 
-        //printf("Cell size %f\n", cellSize);
-
         tEntry = std::max(Scalar(0.0), tEntry);
         Vector3 startPosition = ray.pointAtDistance(tEntry);
+        //printf("tEntry %f tExit %f\n", tEntry, tExit);
 
         // Starting current cell
         auto currentCell = getGridPosition(startPosition);
@@ -178,15 +177,15 @@ public:
             : currentCell.z * cellSize;
 
         Scalar tMaxX = ray.direction.x != 0
-            ? (nextX - startPosition.x) / ray.direction.x
+            ? (nextX - ray.origin.x + origin.x)  / ray.direction.x
             : std::numeric_limits<Scalar>::infinity();
 
         Scalar tMaxY = ray.direction.y != 0
-            ? (nextY - startPosition.y) / ray.direction.y
+            ? (nextY - ray.origin.y + origin.y) / ray.direction.y
             : std::numeric_limits<Scalar>::infinity();
 
         Scalar tMaxZ = ray.direction.z != 0
-            ? (nextZ - startPosition.z) / ray.direction.z
+            ? (nextZ - ray.origin.z + origin.z) / ray.direction.z
             : std::numeric_limits<Scalar>::infinity();
 
         Scalar currentT = tEntry;
