@@ -226,7 +226,7 @@ public:
             bvhLeavesBoundingBox.insertBox(leaf->volume);
 
         // Use the SAH
-        size_t splitIndex = computeSAHSplitIndex(bvhLeaves, bvhLeavesBoundingBox.area());
+        size_t splitIndex = computeSAHSplitIndex(bvhLeaves, bvhLeavesBoundingBox.area()).first;
         //printf("greatestAxisIndex %d split %zu\n", greatestAxisIndex, splitIndex);
         //printf("%zu split index %zu\n", bvhLeaves.size(), splitIndex);
 
@@ -292,34 +292,41 @@ public:
         for(auto &leaf : bvhLeaves)
             bvhLeavesBoundingBox.insertBox(leaf->volume);
 
-        // Compute the greatest axis.
-        auto bvhLeavesBoundingBoxExtent = bvhLeavesBoundingBox.extent();
-        auto greatestAxisValue = bvhLeavesBoundingBoxExtent.x;
-        auto greatestAxisIndex = 0;
-        for(int i = 0; i < 3; ++i )
+        // Split at every axis
+        size_t bestSplitIndex = 0;
+        size_t bestSplitIndexAxis = 0;
+        Scalar bestSplitIndexCost = ScalarPositiveInfinity;
+        for(size_t axisIndex = 0; axisIndex < 3; ++axisIndex)
         {
-            if(bvhLeavesBoundingBoxExtent.elements[i] > greatestAxisValue)
+            // Sort the nodes along the axis.
+            std::sort(bvhLeaves.begin(), bvhLeaves.end(), [&](const NodePtrType &a, const NodePtrType &b) {
+                auto leftCenter = a->volume.center();
+                auto rightCenter = b->volume.center();
+                return leftCenter.elements[axisIndex] < rightCenter.elements[axisIndex];
+            });
+
+            // Use the SAH
+            auto splitIndexAndCost = computeSAHSplitIndex(bvhLeaves, bvhLeavesBoundingBox.area());
+            if(splitIndexAndCost.second < bestSplitIndexCost)
             {
-                greatestAxisValue = bvhLeavesBoundingBoxExtent.elements[i];
-                greatestAxisIndex = i;
+                bestSplitIndexAxis = axisIndex;
+                bestSplitIndex = splitIndexAndCost.first;
+                bestSplitIndexCost = splitIndexAndCost.second;
             }
         }
 
-        // Sort the nodes along the greatest axis.
+        // Sort along the best axis.
         std::sort(bvhLeaves.begin(), bvhLeaves.end(), [&](const NodePtrType &a, const NodePtrType &b) {
             auto leftCenter = a->volume.center();
-            auto rightCenter = a->volume.center();
-            return leftCenter.elements[greatestAxisIndex] < rightCenter.elements[greatestAxisIndex];
+            auto rightCenter = b->volume.center();
+            return leftCenter.elements[bestSplitIndexAxis] < rightCenter.elements[bestSplitIndexAxis];
         });
 
-        // Use the SAH
-        size_t splitIndex = computeSAHSplitIndex(bvhLeaves, bvhLeavesBoundingBox.area());
-        //printf("greatestAxisIndex %d split %zu\n", greatestAxisIndex, splitIndex);
-        //printf("%zu split index %zu\n", bvhLeaves.size(), splitIndex);
+        //printf("%zu %zu\n", bestSplitIndexAxis, bestSplitIndex);
 
         // Split the nodes along the selected index.
-        std::vector<NodePtrType> leftNodes = std::vector<NodePtrType>(bvhLeaves.begin(), bvhLeaves.begin() + splitIndex);
-        std::vector<NodePtrType> rightNodes = std::vector<NodePtrType>(bvhLeaves.begin() + splitIndex, bvhLeaves.end());
+        std::vector<NodePtrType> leftNodes = std::vector<NodePtrType>(bvhLeaves.begin(), bvhLeaves.begin() + bestSplitIndex);
+        std::vector<NodePtrType> rightNodes = std::vector<NodePtrType>(bvhLeaves.begin() + bestSplitIndex, bvhLeaves.end());
         assert(leftNodes.size() + rightNodes.size() == bvhLeaves.size());
         //printf("%zu left %zu right %zu\n", bvhLeaves.size(), leftNodes.size(), rightNodes.size());
 
@@ -355,14 +362,17 @@ public:
         return leftArea / totalArea * leftLeaves + rightArea / totalArea * rightLeaves;
     }
 
-    size_t computeSAHSplitIndex(const std::vector<NodePtrType> &bvhLeaves, Scalar totalArea)
+    std::pair<size_t, Scalar> computeSAHSplitIndex(const std::vector<NodePtrType> &bvhLeaves, Scalar totalArea)
     {
         // If small or greater, split in the middle.
-        if(bvhLeaves.size() <= 2 || bvhLeaves.size() >= 1000)
-            return bvhLeaves.size() / 2;
+        if(bvhLeaves.size() <= 2 || bvhLeaves.size() >= 1000) {
+            size_t splitIndex = bvhLeaves.size() / 2;
+            Scalar splitCost = computeSAHSplitCost(bvhLeaves, totalArea, splitIndex);
+            return std::make_pair(splitIndex, splitCost);
+        }
 
         // Make sure we start with at least one.
-        size_t bestSplitIndex = 1;
+        size_t bestSplitIndex = 0;
         Scalar bestSplitIndexCost = ScalarPositiveInfinity;
         for(size_t i = 1; i < bvhLeaves.size(); ++i)
         {
@@ -375,7 +385,7 @@ public:
         }
 
         //printf("%f split index %zu\n", bestSplitIndexCost, bestSplitIndex);
-        return bestSplitIndex;
+        return std::make_pair(bestSplitIndex, bestSplitIndexCost);
     }
 
     void constructBottomUpTopology(const std::vector<NodePtrType> &leaves)
