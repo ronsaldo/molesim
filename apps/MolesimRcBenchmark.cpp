@@ -5,6 +5,9 @@
 #include <utility>
 #include <time.h>
 
+#define STB_IMAGE_WRITE_IMPLEMENTATION
+#include "stb_image_write.h"
+
 using namespace Molesim;
 
 // TODO: Use a performance counter in Windows.
@@ -19,10 +22,9 @@ double getCurrentTimeMicroseconds()
 }
 
 static int RandomAtomCounts[] = {
-    //2, 10, 50, 100,
-    //200, 300, 400, 500, 600, 700, 800, 900,
-    //1000, 2000, 3000, 4000, 5000, 6000, 7000, 8000, 9000, 10000
-    1000
+    2, 10, 50, 100,
+    200, 300, 400, 500, 600, 700, 800, 900,
+    1000, // 2000, 3000, 4000, 5000, 6000, 7000, 8000, 9000, 10000
 };
 
 static const int RenderIterationCount = 10;
@@ -37,16 +39,16 @@ Frustum viewFrustum;
 Frustum worldFrustum;
 
 static SpatialSubdivisionAlgorithm SpatialSubdivisionAlgorithms[] = {
-    //SpatialSubdivisionAlgorithm::Naive,
-    //SpatialSubdivisionAlgorithm::Grid8,
+    SpatialSubdivisionAlgorithm::Naive,
+    SpatialSubdivisionAlgorithm::Grid8,
     SpatialSubdivisionAlgorithm::Grid16,
-    //SpatialSubdivisionAlgorithm::Grid32,
-    //SpatialSubdivisionAlgorithm::KDTree,
-    //SpatialSubdivisionAlgorithm::Octree,
-    //SpatialSubdivisionAlgorithm::BottomUp_LBVH,
-    //SpatialSubdivisionAlgorithm::TopDown_LBVH,
-    //SpatialSubdivisionAlgorithm::SAH_BVH,
-    //SpatialSubdivisionAlgorithm::SAH_HLBVH
+    SpatialSubdivisionAlgorithm::Grid32,
+    SpatialSubdivisionAlgorithm::KDTree,
+    SpatialSubdivisionAlgorithm::Octree,
+    SpatialSubdivisionAlgorithm::BottomUp_LBVH,
+    SpatialSubdivisionAlgorithm::TopDown_LBVH,
+    SpatialSubdivisionAlgorithm::SAH_BVH,
+    SpatialSubdivisionAlgorithm::SAH_HLBVH
 };
 
 void renderScreen(const std::shared_ptr<Simulation> &simulation, const Vector3 &translation)
@@ -74,7 +76,7 @@ void renderScreen(const std::shared_ptr<Simulation> &simulation, const Vector3 &
                 uint8_t g = color.y*255;
                 uint8_t b = color.z*255;
                 uint8_t a = 0xff;
-                rowPixels[x] = b | (g << 8) | (r << 16) | (a << 24);
+                rowPixels[x] = r | (g << 8) | (b << 16) | (a << 24);
             }
             else
             {
@@ -88,8 +90,7 @@ void renderScreen(const std::shared_ptr<Simulation> &simulation, const Vector3 &
 
 void dumpFrame(const char *frameName)
 {
-    FILE *f = fopen(frameName, "wb");
-    fclose(f);
+    stbi_write_png(frameName, screenWidth, screenHeight, 4, screenBuffer, screenBufferPitch);
 }
 
 std::pair<double, double> benchmarkAlgorithmWithSize(SpatialSubdivisionAlgorithm algorithm, int size)
@@ -104,8 +105,10 @@ std::pair<double, double> benchmarkAlgorithmWithSize(SpatialSubdivisionAlgorithm
     printf("Benchmark with size %d\n", size);
     for(size_t i = 0; i < RenderIterationCount; ++i)
     {
+        auto alpha = float(i) / float(RenderIterationCount);
+
         auto startTime = getCurrentTimeMicroseconds();
-        renderScreen(simulation, Vector3(0, 0, 0));
+        renderScreen(simulation, mix(Vector3(0, 0, -20), Vector3(0, 0, 20), alpha));
         auto endTime = getCurrentTimeMicroseconds();
 
         auto deltaTime = endTime - startTime;
@@ -114,7 +117,7 @@ std::pair<double, double> benchmarkAlgorithmWithSize(SpatialSubdivisionAlgorithm
         if(dumpFrames)
         {
             char nameBuffer[256];
-            snprintf(nameBuffer, sizeof(nameBuffer), "%s-%d-%d.bmp", spatialSubdivisionAlgorithmToString(algorithm), size, (int)i);
+            snprintf(nameBuffer, sizeof(nameBuffer), "%s-%d-%d.png", spatialSubdivisionAlgorithmToString(algorithm), size, (int)i);
             dumpFrame(nameBuffer);
         }
             
