@@ -191,11 +191,15 @@ public:
         Scalar currentT = tEntry;
         while (currentT <= tExit)
         {
-            auto currentCellIndex = getGridIndex(currentCell);
-            //printf("%d %d %d\n", currentCell.x, currentCell.y, currentCell.z);
-            auto &cell = grid[currentCellIndex];
-            for(auto cellElement : cell)
-                aBlock(cellElement, bestResult);
+            if(0 <= currentCell.x && currentCell.x < gridSize &&
+               0 <= currentCell.y && currentCell.y < gridSize &&
+               0 <= currentCell.z && currentCell.z < gridSize)
+            {
+                auto currentCellIndex = getGridIndex(currentCell);
+                auto &cell = grid[currentCellIndex];
+                for(auto cellElement : cell)
+                    aBlock(cellElement, bestResult);
+            }
             
             Scalar nextT = std::min(tMaxX, std::min(tMaxY, tMaxZ));
             if(bestResult.hasResult && bestResult.bestIntersectionDistance <= currentT)
