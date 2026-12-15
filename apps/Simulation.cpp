@@ -14,7 +14,9 @@ const char *spatialSubdivisionAlgorithmToString(SpatialSubdivisionAlgorithm algo
     switch(algorithm)
     {
     case SpatialSubdivisionAlgorithm::Naive:         return "Naive";
-    case SpatialSubdivisionAlgorithm::Grid:          return "Grid";
+    case SpatialSubdivisionAlgorithm::Grid8:         return "Grid8";
+    case SpatialSubdivisionAlgorithm::Grid16:        return "Grid16";
+    case SpatialSubdivisionAlgorithm::Grid32:        return "Grid32";
     case SpatialSubdivisionAlgorithm::KDTree:        return "KDTree";
     case SpatialSubdivisionAlgorithm::Octree:        return "Octree";
     case SpatialSubdivisionAlgorithm::BottomUp_LBVH: return "BottomUp LBVH";
@@ -414,8 +416,9 @@ void Molecule::computeSAH_HLBVH()
     bvh.buildHybridTopDown(bvhLeaves);
 }
 
-void Molecule::computeGrid()
+void Molecule::computeGrid(int gridSize)
 {
+    grid.gridSize = gridSize;
     grid.setupForBoundingBox(boundingBox);
     for(size_t i = 0; i < atomStates.size(); ++i)
     {
@@ -465,8 +468,14 @@ void Molecule::prepareForSimulation(SpatialSubdivisionAlgorithm spatialSubdivisi
     case SpatialSubdivisionAlgorithm::Naive:
         // Nothing is required here
         break;
-    case SpatialSubdivisionAlgorithm::Grid:
-        computeGrid();
+    case SpatialSubdivisionAlgorithm::Grid8:
+        computeGrid(8);
+        break;
+    case SpatialSubdivisionAlgorithm::Grid16:
+        computeGrid(16);
+        break;
+    case SpatialSubdivisionAlgorithm::Grid32:
+        computeGrid(32);
         break;
     case SpatialSubdivisionAlgorithm::KDTree:
         computeKDTree();
@@ -826,7 +835,9 @@ RayCastingBestResult Simulation::rayCast(const Ray3D &ray)
     {
     case SpatialSubdivisionAlgorithm::Naive:
         return rayCastNaive(ray);
-    case SpatialSubdivisionAlgorithm::Grid:
+    case SpatialSubdivisionAlgorithm::Grid8:
+    case SpatialSubdivisionAlgorithm::Grid16:
+    case SpatialSubdivisionAlgorithm::Grid32:
         return rayCastGrid(ray);
     case SpatialSubdivisionAlgorithm::KDTree:
         return rayCastKDTree(ray);
@@ -953,7 +964,9 @@ void Simulation::computePairNarrowPhase(const MoleculePtr &firstMolecule, const 
     case SpatialSubdivisionAlgorithm::Naive:
         computeNaivePairNarrowPhase(firstMolecule, secondMolecule);
         break;
-    case SpatialSubdivisionAlgorithm::Grid:
+    case SpatialSubdivisionAlgorithm::Grid8:
+    case SpatialSubdivisionAlgorithm::Grid16:
+    case SpatialSubdivisionAlgorithm::Grid32:
         computeGridPairNarrowPhase(firstMolecule, secondMolecule);
         break;
     case SpatialSubdivisionAlgorithm::KDTree:
@@ -1097,7 +1110,9 @@ Scalar Simulation::computePairEnergy(const MoleculePtr &firstMolecule, const Mol
     {
     case SpatialSubdivisionAlgorithm::Naive:
         return computeNaivePairEnergy(firstMolecule, secondMolecule);
-    case SpatialSubdivisionAlgorithm::Grid:
+    case SpatialSubdivisionAlgorithm::Grid8:
+    case SpatialSubdivisionAlgorithm::Grid16:
+    case SpatialSubdivisionAlgorithm::Grid32:
         return computeGridPairEnergy(firstMolecule, secondMolecule);
     case SpatialSubdivisionAlgorithm::KDTree:
         return computeKDTreePairEnergy(firstMolecule, secondMolecule);

@@ -50,9 +50,17 @@ int main(int argc, const char **argv)
             {
                 spatialSubdivisionAlgorithm = SpatialSubdivisionAlgorithm::Naive;
             }
-            else if(!strcmp(arg, "-grid"))
+            else if(!strcmp(arg, "-grid-8"))
             {
-                spatialSubdivisionAlgorithm = SpatialSubdivisionAlgorithm::Grid;
+                spatialSubdivisionAlgorithm = SpatialSubdivisionAlgorithm::Grid8;
+            }
+            else if(!strcmp(arg, "-grid-16"))
+            {
+                spatialSubdivisionAlgorithm = SpatialSubdivisionAlgorithm::Grid16;
+            }
+            else if(!strcmp(arg, "-grid-32"))
+            {
+                spatialSubdivisionAlgorithm = SpatialSubdivisionAlgorithm::Grid32;
             }
             else if(!strcmp(arg, "-kd-tree"))
             {

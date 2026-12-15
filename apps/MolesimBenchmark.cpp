@@ -30,7 +30,9 @@ static bool PerformEnergyOptimization = false;
 
 static SpatialSubdivisionAlgorithm SpatialSubdivisionAlgorithms[] = {
     SpatialSubdivisionAlgorithm::Naive,
-    SpatialSubdivisionAlgorithm::Grid,
+    SpatialSubdivisionAlgorithm::Grid8,
+    SpatialSubdivisionAlgorithm::Grid16,
+    SpatialSubdivisionAlgorithm::Grid32,
     SpatialSubdivisionAlgorithm::KDTree,
     SpatialSubdivisionAlgorithm::Octree,
     SpatialSubdivisionAlgorithm::BottomUp_LBVH,

@@ -31,7 +31,9 @@ typedef std::shared_ptr<struct Simulation> SimulationPtr;
 enum class SpatialSubdivisionAlgorithm
 {
     Naive,
-    Grid,
+    Grid8,
+    Grid16,
+    Grid32,
     KDTree,
     Octree,
     BottomUp_LBVH,
@@ -177,7 +179,7 @@ struct Molecule
     void computeSAH_HLBVH();
     void computeKDTree();
     void computeOctree();
-    void computeGrid();
+    void computeGrid(int gridSize);
     void prepareForSimulation(SpatialSubdivisionAlgorithm spatialSubdivisionAlgorithm);
 
     Scalar computeAngularInertiaForRelativeContactPoint(const Vector3 &relativePoint, const Vector3 &normal) const;
