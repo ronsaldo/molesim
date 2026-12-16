@@ -10,19 +10,19 @@ static int RandomAtomCounts[] = {
     1000, 2000, 3000, 4000, 5000, 6000, 7000, 8000, 9000, 10000
 };
 
-static const int SimulationIterationCount = 10;
+static const int SimulationIterationCount = 100;
 
 static SpatialSubdivisionAlgorithm SpatialSubdivisionAlgorithms[] = {
-    //SpatialSubdivisionAlgorithm::Naive,
-    //SpatialSubdivisionAlgorithm::Grid8,
-    //SpatialSubdivisionAlgorithm::Grid16,
-    //SpatialSubdivisionAlgorithm::Grid32,
-    //SpatialSubdivisionAlgorithm::KDTree,
+    SpatialSubdivisionAlgorithm::Naive,
+    SpatialSubdivisionAlgorithm::Grid8,
+    SpatialSubdivisionAlgorithm::Grid16,
+    SpatialSubdivisionAlgorithm::Grid32,
+    SpatialSubdivisionAlgorithm::KDTree,
     SpatialSubdivisionAlgorithm::Octree,
-    //SpatialSubdivisionAlgorithm::BottomUp_LBVH,
-    //SpatialSubdivisionAlgorithm::TopDown_LBVH,
-    //SpatialSubdivisionAlgorithm::SAH_BVH,
-    //SpatialSubdivisionAlgorithm::SAH_HLBVH
+    SpatialSubdivisionAlgorithm::BottomUp_LBVH,
+    SpatialSubdivisionAlgorithm::TopDown_LBVH,
+    SpatialSubdivisionAlgorithm::SAH_BVH,
+    SpatialSubdivisionAlgorithm::SAH_HLBVH
 };
 
 

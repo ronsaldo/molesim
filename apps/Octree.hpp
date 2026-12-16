@@ -26,7 +26,7 @@ struct OctreeNode
 {
     typedef OctreeNode<PT> NodeType;
     typedef OctreeEntry<PT> EntryType;
-    static const int MaxDepth = 16;
+    static const int MaxDepth = 8;
     static const size_t SubdivisionThreshold = 8;
 
 
