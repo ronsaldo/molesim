@@ -1,5 +1,6 @@
 #include "Simulation.hpp"
 #include "Frustum.hpp"
+#include "Utils.hpp"
 #include <stdio.h>
 #include <vector>
 #include <utility>
@@ -9,17 +10,6 @@
 #include "stb_image_write.h"
 
 using namespace Molesim;
-
-// TODO: Use a performance counter in Windows.
-double getCurrentTimeMicroseconds()
-{
-    struct timespec ts;
-    if(clock_gettime(CLOCK_MONOTONIC, &ts) < 0)
-        return 0.0;
-
-    return ts.tv_sec*1000000.0 + ts.tv_nsec / 1000.0;
-
-}
 
 static int RandomAtomCounts[] = {
     2, 10, 50, 100,

@@ -245,6 +245,10 @@ struct Simulation
     void performOptimizationLoadTransform();
     void performOptimizationStep();
 
+    void setRandomSeed(size_t seed)
+    {
+        randomEngine.seed(seed);
+    }
 
     inline int nextRandomInteger(int min, int max)
     {

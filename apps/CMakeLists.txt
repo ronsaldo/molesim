@@ -40,3 +40,10 @@ set(MolesimRcBenchmark_Sources
 
 add_executable(MolesimRcBenchmark ${MolesimRcBenchmark_Sources})
 target_link_libraries(MolesimRcBenchmark MolesimCommon)
+
+set(MolesimDsBenchmark_Sources
+    MolesimDsBenchmark.cpp
+)
+
+add_executable(MolesimDsBenchmark ${MolesimDsBenchmark_Sources})
+target_link_libraries(MolesimDsBenchmark MolesimCommon)
