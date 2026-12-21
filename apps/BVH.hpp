@@ -37,6 +37,7 @@ struct BoundingVolumeHierarchyNode
 {
     bool isLeaf = false;
     float surfaceArea = 0;
+    float volumeValue = 0;
     AABox volume;
     std::shared_ptr<BoundingVolumeHierarchyNode<PT>> leftChild;
     std::shared_ptr<BoundingVolumeHierarchyNode<PT>> rightChild;
@@ -377,6 +378,119 @@ public:
         for(size_t i = 1; i < bvhLeaves.size(); ++i)
         {
             Scalar cost = computeSAHSplitCost(bvhLeaves, totalArea, i);
+            if(cost < bestSplitIndexCost)
+            {
+                bestSplitIndex = i;
+                bestSplitIndexCost = cost;
+            }
+        }
+
+        //printf("%f split index %zu\n", bestSplitIndexCost, bestSplitIndex);
+        return std::make_pair(bestSplitIndex, bestSplitIndexCost);
+    }
+
+    void buildSVHTopDown(std::vector<NodePtrType> bvhLeaves)
+    {
+        rootNode = buildSVHTopDownNode(bvhLeaves);
+    }
+    
+    NodePtrType buildSVHTopDownNode(std::vector<NodePtrType> bvhLeaves)
+    {
+        if(bvhLeaves.empty())
+            return nullptr;
+        else if(bvhLeaves.size() == 1)
+            return bvhLeaves.front();
+
+        // Compute the leaves bounding box.
+        auto bvhLeavesBoundingBox = AABox::Empty();
+        for(auto &leaf : bvhLeaves)
+            bvhLeavesBoundingBox.insertBox(leaf->volume);
+
+        // Split at every axis
+        size_t bestSplitIndex = 0;
+        size_t bestSplitIndexAxis = 0;
+        Scalar bestSplitIndexCost = ScalarPositiveInfinity;
+        for(size_t axisIndex = 0; axisIndex < 3; ++axisIndex)
+        {
+            // Sort the nodes along the axis.
+            std::sort(bvhLeaves.begin(), bvhLeaves.end(), [&](const NodePtrType &a, const NodePtrType &b) {
+                auto leftCenter = a->volume.center();
+                auto rightCenter = b->volume.center();
+                return leftCenter.elements[axisIndex] < rightCenter.elements[axisIndex];
+            });
+
+            // Use the SAH
+            auto splitIndexAndCost = computeSVHSplitIndex(bvhLeaves, bvhLeavesBoundingBox.volume());
+            if(splitIndexAndCost.second < bestSplitIndexCost)
+            {
+                bestSplitIndexAxis = axisIndex;
+                bestSplitIndex = splitIndexAndCost.first;
+                bestSplitIndexCost = splitIndexAndCost.second;
+            }
+        }
+
+        // Sort along the best axis.
+        std::sort(bvhLeaves.begin(), bvhLeaves.end(), [&](const NodePtrType &a, const NodePtrType &b) {
+            auto leftCenter = a->volume.center();
+            auto rightCenter = b->volume.center();
+            return leftCenter.elements[bestSplitIndexAxis] < rightCenter.elements[bestSplitIndexAxis];
+        });
+
+        //printf("%zu %zu\n", bestSplitIndexAxis, bestSplitIndex);
+
+        // Split the nodes along the selected index.
+        std::vector<NodePtrType> leftNodes = std::vector<NodePtrType>(bvhLeaves.begin(), bvhLeaves.begin() + bestSplitIndex);
+        std::vector<NodePtrType> rightNodes = std::vector<NodePtrType>(bvhLeaves.begin() + bestSplitIndex, bvhLeaves.end());
+        assert(leftNodes.size() + rightNodes.size() == bvhLeaves.size());
+        //printf("%zu left %zu right %zu\n", bvhLeaves.size(), leftNodes.size(), rightNodes.size());
+
+        // Create the inner node.
+        auto innerNode = std::make_shared<NodeType> ();
+        innerNode->volume = bvhLeavesBoundingBox;
+        innerNode->volumeValue = bvhLeavesBoundingBox.volume();
+        innerNode->leftChild = buildSVHTopDownNode(leftNodes);
+        innerNode->rightChild = buildSVHTopDownNode(rightNodes);
+        return innerNode;
+    }
+
+    Scalar computeSVHSplitCost(const std::vector<NodePtrType> &bvhLeaves, Scalar totalVolume, size_t splitIndex)
+    {
+        Scalar leftVolume = 0;
+        size_t leftLeaves = 0;
+        Scalar rightVolume = 0;
+        size_t rightLeaves = 0;
+        for(size_t i = 0; i < bvhLeaves.size(); ++i)
+        {
+            Scalar leafVolume = bvhLeaves[i]->volumeValue;
+            if(i < splitIndex)
+            {
+                leftVolume += leafVolume;
+                ++leftLeaves;
+            }
+            else
+            {
+                rightVolume += leafVolume;
+                ++rightLeaves;
+            }
+        }
+        return leftVolume / totalVolume * leftLeaves + rightVolume / totalVolume * rightLeaves;
+    }
+
+    std::pair<size_t, Scalar> computeSVHSplitIndex(const std::vector<NodePtrType> &bvhLeaves, Scalar totalVolume)
+    {
+        // If small or greater, split in the middle.
+        if(bvhLeaves.size() <= 2 || bvhLeaves.size() >= 1000) {
+            size_t splitIndex = bvhLeaves.size() / 2;
+            Scalar splitCost = computeSVHSplitCost(bvhLeaves, totalVolume, splitIndex);
+            return std::make_pair(splitIndex, splitCost);
+        }
+
+        // Make sure we start with at least one.
+        size_t bestSplitIndex = 0;
+        Scalar bestSplitIndexCost = ScalarPositiveInfinity;
+        for(size_t i = 1; i < bvhLeaves.size(); ++i)
+        {
+            Scalar cost = computeSVHSplitCost(bvhLeaves, totalVolume, i);
             if(cost < bestSplitIndexCost)
             {
                 bestSplitIndex = i;

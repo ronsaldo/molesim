@@ -23,6 +23,7 @@ const char *spatialSubdivisionAlgorithmToString(SpatialSubdivisionAlgorithm algo
     case SpatialSubdivisionAlgorithm::TopDown_LBVH:  return "TopDown LBVH";
     case SpatialSubdivisionAlgorithm::SAH_BVH:       return "SAH BVH";
     case SpatialSubdivisionAlgorithm::SAH_HLBVH:     return "SAH HLBVH";
+    case SpatialSubdivisionAlgorithm::SVH_BVH:     return "SVH HLBVH";
     default: abort();
     }
 }
@@ -416,6 +417,28 @@ void Molecule::computeSAH_HLBVH()
     bvh.buildHybridTopDown(bvhLeaves);
 }
 
+void Molecule::computeSVH_BVH()
+{
+    std::vector<MoleculeBVH::NodePtrType> bvhLeaves;
+    bvhLeaves.reserve(atomStates.size());
+
+    for(size_t i = 0; i < atomStates.size(); ++i)
+    {
+        auto center = atomStates[i].position.asVector3();
+        auto radius = atomStates[i].radius;
+        auto volume = AABox::ForSphere(center, radius);
+
+        auto leaf = std::make_shared<MoleculeBVH::NodeType> ();
+        leaf->isLeaf = true;
+        leaf->volume = volume;
+        leaf->volumeValue = volume.volume();
+        leaf->payload = i;
+        bvhLeaves.push_back(leaf);
+    }
+
+    bvh.buildSVHTopDown(bvhLeaves);
+}
+
 void Molecule::computeGrid(int gridSize)
 {
     grid.gridSize = gridSize;
@@ -494,6 +517,9 @@ void Molecule::prepareForSimulation(SpatialSubdivisionAlgorithm spatialSubdivisi
         break;
     case SpatialSubdivisionAlgorithm::SAH_HLBVH:
         computeSAH_HLBVH();
+        break;
+    case SpatialSubdivisionAlgorithm::SVH_BVH:
+        computeSVH_BVH();
         break;
     }
 }
@@ -847,6 +873,7 @@ RayCastingBestResult Simulation::rayCast(const Ray3D &ray)
     case SpatialSubdivisionAlgorithm::TopDown_LBVH:
     case SpatialSubdivisionAlgorithm::SAH_BVH:
     case SpatialSubdivisionAlgorithm::SAH_HLBVH:
+    case SpatialSubdivisionAlgorithm::SVH_BVH:
         return rayCastBVH(ray);
     default:
         return RayCastingBestResult();
@@ -979,6 +1006,7 @@ void Simulation::computePairNarrowPhase(const MoleculePtr &firstMolecule, const 
     case SpatialSubdivisionAlgorithm::TopDown_LBVH:
     case SpatialSubdivisionAlgorithm::SAH_BVH:
     case SpatialSubdivisionAlgorithm::SAH_HLBVH:
+    case SpatialSubdivisionAlgorithm::SVH_BVH:
         computeBVHPairNarrowPhase(firstMolecule, secondMolecule);
         break;
     default:
@@ -1122,6 +1150,7 @@ Scalar Simulation::computePairEnergy(const MoleculePtr &firstMolecule, const Mol
     case SpatialSubdivisionAlgorithm::TopDown_LBVH:
     case SpatialSubdivisionAlgorithm::SAH_BVH:
     case SpatialSubdivisionAlgorithm::SAH_HLBVH:
+    case SpatialSubdivisionAlgorithm::SVH_BVH:
         return computeBVHPairEnergy(firstMolecule, secondMolecule);
     default:
         abort();

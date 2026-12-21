@@ -109,6 +109,10 @@ public:
                 {
                     spatialSubdivisionAlgorithm = SpatialSubdivisionAlgorithm::SAH_HLBVH;
                 }
+                else if(!strcmp(arg, "-svh-bvh"))
+                {
+                    spatialSubdivisionAlgorithm = SpatialSubdivisionAlgorithm::SVH_BVH;
+                }
                 else if(!strcmp(arg, "-bottom-up-lbvh"))
                 {
                     spatialSubdivisionAlgorithm = SpatialSubdivisionAlgorithm::BottomUp_LBVH;

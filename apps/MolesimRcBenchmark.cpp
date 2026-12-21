@@ -38,7 +38,8 @@ static SpatialSubdivisionAlgorithm SpatialSubdivisionAlgorithms[] = {
     SpatialSubdivisionAlgorithm::BottomUp_LBVH,
     SpatialSubdivisionAlgorithm::TopDown_LBVH,
     SpatialSubdivisionAlgorithm::SAH_BVH,
-    SpatialSubdivisionAlgorithm::SAH_HLBVH
+    SpatialSubdivisionAlgorithm::SAH_HLBVH,
+    SpatialSubdivisionAlgorithm::SVH_BVH
 };
 
 void renderScreen(const std::shared_ptr<Simulation> &simulation, const Vector3 &translation)

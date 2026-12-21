@@ -27,7 +27,8 @@ static SpatialSubdivisionAlgorithm SpatialSubdivisionAlgorithms[] = {
     SpatialSubdivisionAlgorithm::BottomUp_LBVH,
     SpatialSubdivisionAlgorithm::TopDown_LBVH,
     SpatialSubdivisionAlgorithm::SAH_BVH,
-    SpatialSubdivisionAlgorithm::SAH_HLBVH
+    SpatialSubdivisionAlgorithm::SAH_HLBVH,
+    SpatialSubdivisionAlgorithm::SVH_BVH
 };
 
 std::pair<double, double> benchmarkAlgorithmWithSize(SpatialSubdivisionAlgorithm algorithm, int size)

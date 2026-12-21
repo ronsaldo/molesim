@@ -39,6 +39,7 @@ with open(benchmarkResultsFileName, 'r') as f:
     topDown_LBVHMeasurements = parseAverageAndStd(lines[15], lines[16])
     sahBvhMeasurements = parseAverageAndStd(lines[17], lines[18])
     hybridMeasurements = parseAverageAndStd(lines[19], lines[20])
+    svhMeasurements = parseAverageAndStd(lines[21], lines[22])
 
     naiveMeasurements.plot(Ns)
     grid8Measurements.plot(Ns)
@@ -50,6 +51,7 @@ with open(benchmarkResultsFileName, 'r') as f:
     topDown_LBVHMeasurements.plot(Ns)
     sahBvhMeasurements.plot(Ns)
     hybridMeasurements.plot(Ns)
+    svhMeasurements.plot(Ns)
 
 plt.legend()
 plt.xlabel('N')

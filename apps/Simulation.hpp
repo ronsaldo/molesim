@@ -39,7 +39,8 @@ enum class SpatialSubdivisionAlgorithm
     BottomUp_LBVH,
     TopDown_LBVH,
     SAH_BVH,
-    SAH_HLBVH
+    SAH_HLBVH,
+    SVH_BVH,
 };
 
 const char *spatialSubdivisionAlgorithmToString(SpatialSubdivisionAlgorithm algorithm);
@@ -177,6 +178,7 @@ struct Molecule
     void computeTopDown_LBVH();
     void computeSAH_BVH();
     void computeSAH_HLBVH();
+    void computeSVH_BVH();
     void computeKDTree();
     void computeOctree();
     void computeGrid(int gridSize);

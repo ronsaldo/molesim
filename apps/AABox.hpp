@@ -262,6 +262,12 @@ public:
         return 2*(ex.x*ex.y + ex.x*ex.z + ex.y*ex.z);
     }
 
+    Scalar volume() const
+    {
+        auto ex = extent();
+        return ex.x*ex.y*ex.z;
+    }
+
     Vector3 minCorner;
     Vector3 maxCorner;
 };
