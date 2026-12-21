@@ -23,7 +23,7 @@ const char *spatialSubdivisionAlgorithmToString(SpatialSubdivisionAlgorithm algo
     case SpatialSubdivisionAlgorithm::TopDown_LBVH:  return "TopDown LBVH";
     case SpatialSubdivisionAlgorithm::SAH_BVH:       return "SAH BVH";
     case SpatialSubdivisionAlgorithm::SAH_HLBVH:     return "SAH HLBVH";
-    case SpatialSubdivisionAlgorithm::SVH_BVH:     return "SVH HLBVH";
+    case SpatialSubdivisionAlgorithm::SVH_BVH:       return "SVH BVH";
     default: abort();
     }
 }
