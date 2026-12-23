@@ -366,7 +366,7 @@ public:
     std::pair<size_t, Scalar> computeSAHSplitIndex(const std::vector<NodePtrType> &bvhLeaves, Scalar totalArea)
     {
         // If small or greater, split in the middle.
-        if(bvhLeaves.size() <= 2 || bvhLeaves.size() >= 1000) {
+        if(bvhLeaves.size() <= 2 /*|| bvhLeaves.size() >= 1000*/) {
             size_t splitIndex = bvhLeaves.size() / 2;
             Scalar splitCost = computeSAHSplitCost(bvhLeaves, totalArea, splitIndex);
             return std::make_pair(splitIndex, splitCost);
@@ -479,7 +479,7 @@ public:
     std::pair<size_t, Scalar> computeSVHSplitIndex(const std::vector<NodePtrType> &bvhLeaves, Scalar totalVolume)
     {
         // If small or greater, split in the middle.
-        if(bvhLeaves.size() <= 2 || bvhLeaves.size() >= 1000) {
+        if(bvhLeaves.size() <= 2 /*|| bvhLeaves.size() >= 1000*/) {
             size_t splitIndex = bvhLeaves.size() / 2;
             Scalar splitCost = computeSVHSplitCost(bvhLeaves, totalVolume, splitIndex);
             return std::make_pair(splitIndex, splitCost);
