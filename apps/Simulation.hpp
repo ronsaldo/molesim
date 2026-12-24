@@ -136,9 +136,7 @@ struct Molecule
     float totalMass = 0.0f;
     float inverseTotalMass = 0.0;
     Scalar angularMovementLimit = 0.2f;
-    Scalar restitutionCoefficient = 0.2f;
-	Scalar dynamicFrictionCoefficient = 0.5f;
-	Scalar staticFrictionCoefficient = 0.6f;
+    Scalar restitutionCoefficient = 0.9f;
 
     Matrix3x3 inertiaTensor;
     Matrix3x3 inverseInertiaTensor;

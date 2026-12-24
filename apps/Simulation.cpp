@@ -1449,28 +1449,7 @@ void Simulation::resolveContactCollisionResponse(ContactPoint &contact)
 		
 	auto contactLocalImpulse = impulseChangePerVelocityContactMatrix * contactLocalVelocityChange;
 
-	// Compute the planar length for simulating friction.
-	auto staticFrictionCoefficient = std::min(firstCollisionObject->staticFrictionCoefficient, secondCollisionObject->staticFrictionCoefficient);
-	auto planarImpulse = sqrt(contactLocalImpulse.y*contactLocalImpulse.y + contactLocalImpulse.z*contactLocalImpulse.z);
-
-	// Is this in the limits for the static friction?
-	if(planarImpulse > contactLocalImpulse.x * staticFrictionCoefficient)
-    {
-        auto dynamicFrictionCoefficient = std::min(firstCollisionObject->dynamicFrictionCoefficient, secondCollisionObject->dynamicFrictionCoefficient);
-		contactLocalImpulse.y /= planarImpulse;
-		contactLocalImpulse.z /= planarImpulse;
-
-		//contactLocalImpulse yz length = dynamicFrictionCoefficient * contactLocalImpulse x
-		
-		// CHECK ME: What is the meaning of this correction? [From Millington Game Physics Engine Development, Chapter 15 pp 410]
-		//auto frictionNormalDelta = velocityChangePerImpulseContactMatrix.firstRow().dot(Math::Vector3(1, dynamicFrictionCoefficient*contactLocalImpulse.y, dynamicFrictionCoefficient*contactLocalImpulse.z));
-        //contactLocalImpulse.x = deltaVelocity / frictionNormalDelta;
-
-		contactLocalImpulse.y *= dynamicFrictionCoefficient * contactLocalImpulse.x;
-		contactLocalImpulse.z *= dynamicFrictionCoefficient * contactLocalImpulse.x;
-	}
-
-	auto contactImpulse = contactLocalToWorldMatrix3x3 * contactLocalImpulse;
+    auto contactImpulse = contactLocalToWorldMatrix3x3 * contactLocalImpulse;
 
     firstCollisionObject->applyImpulseInRelativePosition(contactImpulse, relativeFirstPoint);
     secondCollisionObject->applyImpulseInRelativePosition(-contactImpulse, relativeSecondPoint);
